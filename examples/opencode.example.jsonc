@@ -1,0 +1,51 @@
+{
+  // Drop into ~/.config/opencode/opencode.jsonc or <repo>/opencode.jsonc
+  "$schema": "https://opencode.ai/config.json",
+
+  // Prevent headless workers from spawning recursive nested subagents
+  "subagent_depth": 0,
+
+  "provider": {
+    "custom-openai": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Custom OpenAI-Compatible Endpoint",
+      "options": {
+        "baseURL": "https://your-openai-compatible-endpoint/v1",
+        "apiKey": "{env:OPENAI_API_KEY}"
+      },
+      "models": {
+        "provider/explorer-model-id": {
+          "name": "Fast Explorer (e.g., Nemotron 3.5 30B)"
+        },
+        "provider/fast-worker-model-id": {
+          "name": "Fast Coding MoE (e.g., Qwen3-Coder-Next)"
+        },
+        "provider/deep-worker-model-id": {
+          "name": "Deep Worker (e.g., DeepSeek V4.1 Flash / GLM 5.3 Flash)"
+        }
+      }
+    }
+  },
+
+  // Hard security guardrails for autonomous headless subagents
+  "permission": {
+    "bash": {
+      "rm -rf *": "deny",
+      "rm -rf /*": "deny",
+      "git push *": "deny",
+      "git reset --hard *": "deny",
+      "curl *": "deny",
+      "wget *": "deny"
+    },
+    "read": {
+      "**/.env": "deny",
+      "**/.env.*": "deny",
+      "**/*.pem": "deny",
+      "**/*.key": "deny"
+    },
+    "edit": {
+      "../*": "deny",
+      "/*": "deny"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "branchcrew": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/absolute/path/to/branchcrew-mcp",
+        "branchcrew"
+      ],
+      "eager": true,
+      "timeoutSeconds": 600
+    },
+    "branchcrew-venv-windows": {
+      "disabled": true,
+      "command": "C:\\path\\to\\branchcrew-mcp\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "branchcrew.server"],
+      "eager": true,
+      "timeoutSeconds": 600
+    },
+    "branchcrew-venv-posix": {
+      "disabled": true,
+      "command": "/absolute/path/to/branchcrew-mcp/.venv/bin/python",
+      "args": ["-m", "branchcrew.server"],
+      "eager": true,
+      "timeoutSeconds": 600
+    }
+  }
+}
