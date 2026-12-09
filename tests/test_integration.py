@@ -35,6 +35,7 @@ def _init_temp_repo(tmp_path: Path) -> Path:
     _git(repo, "init", "-b", "main")
     _git(repo, "config", "user.name", "BranchCrew Test")
     _git(repo, "config", "user.email", "test@branchcrew.local")
+    _git(repo, "config", "commit.gpgsign", "false")
     (repo / "README.md").write_text("# Test Repo\n", encoding="utf-8")
     _git(repo, "add", "README.md")
     _git(repo, "commit", "-m", "initial commit")

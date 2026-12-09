@@ -21,6 +21,7 @@ def _init_temp_repo(tmp_path: Path) -> Path:
         ("init", "-b", "main"),
         ("config", "user.name", "BranchCrew Test"),
         ("config", "user.email", "test@branchcrew.local"),
+        ("config", "commit.gpgsign", "false"),
     ):
         subprocess.run(["git", *args], cwd=str(repo), check=True, capture_output=True)
     (repo / "README.md").write_text("# Test Repo\n", encoding="utf-8")

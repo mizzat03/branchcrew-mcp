@@ -14,6 +14,7 @@ logger = get_logger(__name__)
 FORMATTER_GROUPS: list[tuple[str, list[str], frozenset[str]]] = [
     ("gofmt", ["-w"], frozenset({".go"})),
     ("ruff", ["format"], frozenset({".py", ".pyi"})),
+    ("rustfmt", [] , frozenset({".rs"})), 
     (
         "prettier",
         ["--write"],

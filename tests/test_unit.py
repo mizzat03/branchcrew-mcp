@@ -89,7 +89,31 @@ def test_tail_lines_caps_to_last_n_lines() -> None:
     assert result_lines[-1] == "line-49"
     assert len(result_lines) == 31
 
+def test_auto_format_files_runs_rustfmt_on_rs_files(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (tmp_path / "main.rs").write_text("fn main(){}\n", encoding="utf-8")
 
+    calls: list[list[str]] = []
+
+    def fake_which(binary: str) -> str | None:
+        return f"/usr/bin/{binary}" if binary == "rustfmt" else None
+
+    def fake_run(args: list[str], cwd: Path, timeout_seconds: int):  # type: ignore[no-untyped-def]
+        calls.append(args)
+        from branchcrew.harness import CommandResult
+
+        return CommandResult(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr("branchcrew.formatting.shutil.which", fake_which)
+    monkeypatch.setattr("branchcrew.formatting.run_subprocess", fake_run)
+
+    ran = auto_format_files(tmp_path, ["main.rs"])
+
+    assert ran == ["rustfmt"]
+    assert calls == [["/usr/bin/rustfmt", "main.rs"]]
+    
 def test_auto_format_files_runs_only_for_existing_matching_files(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -116,6 +140,7 @@ def test_auto_format_files_runs_only_for_existing_matching_files(
 
     assert ran == ["ruff"]
     assert calls == [["/usr/bin/ruff", "format", "app.py"]]
+
 
 
 @pytest.mark.parametrize(
