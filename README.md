@@ -8,33 +8,26 @@ A cross-platform, provider-agnostic local `stdio` **Model Context Protocol (MCP)
 
 Everything runs locally on your machine. The only outbound network traffic is stateless HTTPS from your chosen CLI harness (`opencode` or `codex`) to your configured model provider.
 
-```text
-+-----------------------------------------------------------------------------+
-| Local Machine (Windows / macOS / Linux)                                     |
-|                                                                             |
-|  +---------------------------+        stdio (JSON-RPC)                      |
-|  | Antigravity (`agy`)       | <==============================> +---------+ |
-|  | Planner (e.g. Gemini 4)   |                                  |branchcrew| |
-|  | - AGENTS.md (always_on)   |                                  |MCP Server| |
-|  | - PROGRESS.md handoffs    |                                  +----+----+ |
-|  +---------------------------+                                       |      |
-|                                                                      v      |
-|  +---------------------------+      git worktree add -b subagent/<id>       |
-|  | Main Repo Working Tree    | <-------------------------------------+      |
-|  | (clean HEAD; sequential   |                                       |      |
-|  |  `git merge --no-ff`)     |      +--------------------------------+---+  |
-|  +---------------------------+      | Ephemeral Worktrees in <tempdir>/  |  |
-|                                     |  branchcrew-wt-<id1> (fast-worker) |  |
-|                                     |  branchcrew-wt-<id2> (deep-worker) |  |
-|                                     +----------------+-------------------+  |
-|                                                      |                      |
-+------------------------------------------------------|----------------------+
-                                                       | Stateless HTTPS
-                                                       v (OpenAI-compatible /
-                                                         Codex API)
-                                              +--------------------+
-                                              | External Model API |
-                                              +--------------------+
+```mermaid
+flowchart TB
+    subgraph local["Local Machine (Windows / macOS / Linux)"]
+        planner["Antigravity (agy) Planner — AGENTS.md & PROGRESS.md"]
+        mcp["branchcrew MCP Server"]
+        mainrepo["Main Repo Working Tree (clean HEAD; sequential git merge --no-ff)"]
+
+        subgraph worktrees["Ephemeral Worktrees (OS temp directory)"]
+            wt1["branchcrew-wt-id1 (fast-worker -> subagent/id1)"]
+            wt2["branchcrew-wt-id2 (deep-worker -> subagent/id2)"]
+        end
+
+        planner <-->|"stdio (JSON-RPC)"| mcp
+        mcp -->|"git worktree add -b subagent/id"| worktrees
+        worktrees -.->|"committed branches in .git"| mainrepo
+    end
+
+    api["External Model API (OpenAI-compatible / Codex)"]
+    wt1 -->|"Stateless HTTPS"| api
+    wt2 -->|"Stateless HTTPS"| api
 ```
 
 ### Exposed MCP Tools
