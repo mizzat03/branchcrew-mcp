@@ -14,19 +14,19 @@ flowchart TD
         planner["Antigravity (Planner)"]
         mcp["branchcrew MCP"]
         explorer["Explorer (read-only)"]
-        repo["Main Repo"]
 
         subgraph wt["Isolated Git Worktrees"]
             w1["Fast Worker"]
             w2["Deep Worker"]
         end
 
-        planner <-->|"stdio JSON-RPC"| mcp
+        repo["Main Repo (merge subagent/*)"]
+
+        planner -->|"stdio JSON-RPC"| mcp
         mcp -->|"explore_repo"| explorer
-        explorer -.->|"reads"| repo
         mcp -->|"delegate_isolated_task"| wt
+        explorer -.->|"reads"| repo
         wt -->|"commits subagent/*"| repo
-        repo -.->|"git merge --no-ff"| planner
     end
 
     api["Model API (OpenAI / Codex)"]
