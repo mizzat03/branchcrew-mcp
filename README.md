@@ -78,7 +78,7 @@ Long-horizon planning sessions stay fast and inexpensive when the prompt prefix 
 
 ## Step-by-Step Setup: Run Your Own Local MCP Server
 
-Follow these 5 steps to install `branchcrew-mcp`, connect your model provider, and wire it into Antigravity (`agy`). Once configured, one local `branchcrew` server works across **every Git repository** on your machine.
+Follow these 4 steps to install `branchcrew-mcp`, connect your model provider, and wire it into Antigravity (`agy`). Once configured, one local `branchcrew` server works across **every Git repository** on your machine.
 
 ### Prerequisites
 - **Python 3.11+**
@@ -213,20 +213,6 @@ With `branchcrew` registered, you can already invoke it on demand in any chat (e
 To make Antigravity **automatically** act as Planner and offload work to `branchcrew` without needing to remind it:
 - **Per project:** Copy `examples/AGENTS.md` (and optionally `examples/.agents/rules/subagent-coordination.md`) into the root of any repo where you want subagent delegation.
 - **Globally (all repos):** Add the Planner rules from `examples/AGENTS.md` into your global Antigravity rules (`~/.gemini/config/rules/` or `~/.gemini/GEMINI.md`).
-
----
-
-### Step 5: Verify End-to-End in Antigravity
-
-Open any clean Git repository in Antigravity and run two quick checks:
-
-1. **Read-only discovery test (`explore_repo`):**
-   > *"Use `branchcrew`'s `explore_repo` tool to find where `FORMATTER_GROUPS` is defined."*
-2. **Isolated worktree test (`delegate_isolated_task`):**
-   - Make sure `git status` is clean first (`branchcrew` intentionally aborts on dirty working trees).
-   - Prompt:
-     > *"Use `branchcrew`'s `delegate_isolated_task` tool to add a brief comment in `src/branchcrew/__init__.py`."*
-   - Inspect the returned branch with `git diff main...subagent/<run_id>`, merge it with `git merge --no-ff subagent/<run_id>` if you want to keep it, or delete it using `cleanup_subagent_branch`.
 
 ---
 
