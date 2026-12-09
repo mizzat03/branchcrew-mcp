@@ -1,6 +1,8 @@
 # branchcrew-mcp
 
-A cross-platform, provider-agnostic local `stdio` **Model Context Protocol (MCP)** server and rule suite that lets an Antigravity (`agy`) planner (such as Gemini 4 Neon) dispatch parallel headless coding subagents (`opencode run` or `codex exec`) inside isolated Git worktrees.
+Using a single frontier AI model for everything—searching files, writing boilerplate, and fixing small bugs—quickly burns through quota and bloats your context window. At the same time, letting cheaper coding agents edit your main project folder directly risks overwriting work and leaving messy diffs behind.
+
+`branchcrew-mcp` fixes this by keeping your main Antigravity (`agy`) model as the **Planner** while offloading work safely. It is a cross-platform, provider-agnostic local `stdio` **Model Context Protocol (MCP)** server and rule suite that lets a planner (such as Gemini 4 Neon) dispatch parallel headless coding subagents (`opencode run` or `codex exec`) inside isolated Git worktrees—committing each task to its own `subagent/*` branch for clean review and merging.
 
 ---
 
