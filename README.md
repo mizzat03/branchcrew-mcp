@@ -42,7 +42,7 @@ Everything runs locally on your machine. The only outbound network traffic is st
 | Tool | Purpose |
 | :--- | :--- |
 | `explore_repo` | Read-only codebase discovery (`opencode run --agent explorer` or `codex exec --sandbox read-only`). Offloads `grep`/`glob` scanning and returns a capped `file:line` map. |
-| `delegate_isolated_task` | Validates a clean Git repo, creates `<tempdir>/branchcrew-wt-<id>` on `subagent/<id>`, runs `opencode` or `codex`, optionally runs `test_command`, auto-formats modified files (`gofmt`, `ruff format`, `prettier`), commits non-empty diffs, and always removes the worktree in `finally:`. |
+| `delegate_isolated_task` | Validates a clean Git repo, creates `<tempdir>/branchcrew-wt-<id>` on `subagent/<id>`, runs `opencode` or `codex`, optionally runs `test_command`, auto-formats modified files (`gofmt`, `ruff format`, `rustfmt`, `prettier`), commits non-empty diffs, and always removes the worktree in `finally:`. |
 | `cleanup_subagent_branch` | Safely deletes a merged or discarded branch, strictly enforcing the `subagent/*` prefix. |
 
 ---
@@ -79,35 +79,109 @@ Long-horizon planning sessions stay fast and inexpensive when the prompt prefix 
 
 ---
 
-## Quickstart
+## Step-by-Step Setup: Run Your Own Local MCP Server
+
+Follow these 5 steps to install `branchcrew-mcp`, connect your model provider, and wire it into Antigravity (`agy`). Once configured, one local `branchcrew` server works across **every Git repository** on your machine.
 
 ### Prerequisites
-- Python **3.11+**
-- [`uv`](https://docs.astral.sh/uv/) (recommended) or `pip`
-- `git` on `PATH`
-- At least one headless harness on `PATH`: [`opencode`](https://opencode.ai/) or [`codex`](https://github.com/openai/codex)
+- **Python 3.11+**
+- **[`uv`](https://docs.astral.sh/uv/)** (recommended) or `pip`
+- **`git`** on `PATH`
+- **At least one headless CLI harness on `PATH`:** [`opencode`](https://opencode.ai/) or [`codex`](https://github.com/openai/codex)
 
-### 1. Clone & Install
+Verify they are installed before starting:
+
+```powershell
+# Windows PowerShell
+where.exe uv git opencode
+```
+```bash
+# macOS / Linux
+which uv git opencode
+```
+
+---
+
+### Step 1: Clone & Install `branchcrew-mcp`
 
 **Windows PowerShell:**
 ```powershell
 git clone https://github.com/mizzat03/branchcrew-mcp.git
 cd branchcrew-mcp
-uv sync
+uv sync --extra dev
+uv run pytest -v
 ```
 
 **macOS / Linux:**
 ```bash
 git clone https://github.com/mizzat03/branchcrew-mcp.git
 cd branchcrew-mcp
-uv sync
+uv sync --extra dev
+uv run pytest -v
 ```
 
-*(Alternative with `pip`: `python -m venv .venv` then activate and run `pip install -e .`)*
+*(Alternative with `pip`: `python -m venv .venv`, activate it, and run `pip install -e ".[dev]"`.)*
 
-### 2. Configure Antigravity (`mcp_config.json`)
+All offline tests should pass before you continue.
 
-Copy `examples/mcp_config.example.json` into `~/.gemini/config/mcp_config.json` (on Windows: `%USERPROFILE%\.gemini\config\mcp_config.json`) and point `--directory` to your local `branchcrew-mcp` path:
+---
+
+### Step 2: Configure Your Harness (`opencode`) & API Key
+
+> **Where does my API key go?** Never inside `branchcrew-mcp`. `branchcrew` only launches `opencode` (or `codex`), and your harness handles authentication with your model provider.
+
+1. **Copy the OpenCode config and 3 agent profiles into your global OpenCode config directory:**
+
+   **Windows PowerShell:**
+   ```powershell
+   New-Item -ItemType Directory -Force "$env:USERPROFILE\.config\opencode\agents" | Out-Null
+   Copy-Item examples\opencode.example.jsonc "$env:USERPROFILE\.config\opencode\opencode.jsonc"
+   Copy-Item examples\.opencode\agents\*.md "$env:USERPROFILE\.config\opencode\agents\"
+   ```
+
+   **macOS / Linux:**
+   ```bash
+   mkdir -p ~/.config/opencode/agents
+   cp examples/opencode.example.jsonc ~/.config/opencode/opencode.jsonc
+   cp examples/.opencode/agents/*.md ~/.config/opencode/agents/
+   ```
+
+2. **Point `~/.config/opencode/opencode.jsonc` at your provider and models:**
+   - Set `"baseURL"` to your OpenAI-compatible endpoint URL.
+   - Replace the placeholder model IDs (`provider/explorer-model-id`, etc.) with your real model IDs.
+   - Update the `model:` line at the top of `explorer.md`, `fast-worker.md`, and `deep-worker.md` to match your provider/model names (for example, `my-provider/qwen3-coder-next`).
+   - Keep `"subagent_depth": 0` and the `"permission"` deny block intact for safety.
+
+3. **Set your API key as an environment variable** (matching the `{env:...}` name in your `opencode.jsonc`, e.g., `OPENAI_API_KEY`):
+
+   **Windows PowerShell:**
+   ```powershell
+   setx OPENAI_API_KEY "paste-your-api-key-here"
+   ```
+   *(Close and reopen PowerShell and Antigravity after running `setx` so they pick up the new variable.)*
+
+   **macOS / Linux (add to `~/.bashrc` or `~/.zshrc`):**
+   ```bash
+   export OPENAI_API_KEY="paste-your-api-key-here"
+   ```
+
+4. **Test OpenCode standalone before wiring into Antigravity:**
+   ```powershell
+   opencode run --agent explorer "Where is the MCP server started? Answer in 3 lines."
+   ```
+   If this prints a short answer citing `src/branchcrew/server.py`, your API key, endpoint, and `explorer` profile are working.
+
+*(If you prefer **Codex** instead of OpenCode, authenticate `codex` normally and pass `harness="codex"` when calling tools.)*
+
+---
+
+### Step 3: Register `branchcrew` in Antigravity (`mcp_config.json`)
+
+Open (or create) your global Antigravity MCP config:
+- **Windows:** `%USERPROFILE%\.gemini\config\mcp_config.json`
+- **macOS / Linux:** `~/.gemini/config/mcp_config.json`
+
+Add `"branchcrew"` inside `"mcpServers"`, pointing `--directory` to the **absolute path** where you cloned this repo:
 
 ```json
 {
@@ -127,11 +201,35 @@ Copy `examples/mcp_config.example.json` into `~/.gemini/config/mcp_config.json` 
 }
 ```
 
-### 3. Install OpenCode Profiles & Planner Rules (Optional)
+*(See `examples/mcp_config.example.json` for alternative `.venv` direct-Python entries if you don't use `uv`.)*
 
-- Copy `examples/opencode.example.jsonc` to `~/.config/opencode/opencode.jsonc` and set `OPENAI_API_KEY` + your endpoint URL.
-- Copy `examples/.opencode/agents/*.md` into `~/.config/opencode/agents/` (or `<your-repo>/.opencode/agents/`).
-- Copy `examples/AGENTS.md` and `examples/.agents/rules/subagent-coordination.md` into your project root.
+Then **restart Antigravity** (or refresh servers in **MCP Servers** settings):
+- Because this config is global, `branchcrew` is now available in **every repository** you open—you never need to install it inside other repos.
+- **Note:** Antigravity's **Settings → Tool Permissions → MCP tools** only shows custom allow/deny approval rules (it starts empty by default). Connected servers appear under **MCP Servers**.
+
+---
+
+### Step 4: Enable Automatic Delegation (Optional)
+
+With `branchcrew` registered, you can already invoke it on demand in any chat (e.g., *"Use branchcrew to explore..."*).
+
+To make Antigravity **automatically** act as Planner and offload work to `branchcrew` without needing to remind it:
+- **Per project:** Copy `examples/AGENTS.md` (and optionally `examples/.agents/rules/subagent-coordination.md`) into the root of any repo where you want subagent delegation.
+- **Globally (all repos):** Add the Planner rules from `examples/AGENTS.md` into your global Antigravity rules (`~/.gemini/config/rules/` or `~/.gemini/GEMINI.md`).
+
+---
+
+### Step 5: Verify End-to-End in Antigravity
+
+Open any clean Git repository in Antigravity and run two quick checks:
+
+1. **Read-only discovery test (`explore_repo`):**
+   > *"Use `branchcrew`'s `explore_repo` tool to find where `FORMATTER_GROUPS` is defined."*
+2. **Isolated worktree test (`delegate_isolated_task`):**
+   - Make sure `git status` is clean first (`branchcrew` intentionally aborts on dirty working trees).
+   - Prompt:
+     > *"Use `branchcrew`'s `delegate_isolated_task` tool to add a brief comment in `src/branchcrew/__init__.py`."*
+   - Inspect the returned branch with `git diff main...subagent/<run_id>`, merge it with `git merge --no-ff subagent/<run_id>` if you want to keep it, or delete it using `cleanup_subagent_branch`.
 
 ---
 
