@@ -9,25 +9,29 @@ A cross-platform, provider-agnostic local `stdio` **Model Context Protocol (MCP)
 Everything runs locally on your machine. The only outbound network traffic is stateless HTTPS from your chosen CLI harness (`opencode` or `codex`) to your configured model provider.
 
 ```mermaid
-flowchart TB
-    subgraph local["Local Machine (Windows / macOS / Linux)"]
-        planner["Antigravity (agy) Planner — AGENTS.md & PROGRESS.md"]
-        mcp["branchcrew MCP Server"]
-        mainrepo["Main Repo Working Tree (clean HEAD; sequential git merge --no-ff)"]
+flowchart TD
+    subgraph local["Local Machine"]
+        planner["Antigravity (Planner)"]
+        mcp["branchcrew MCP"]
+        explorer["Explorer (read-only)"]
+        repo["Main Repo"]
 
-        subgraph worktrees["Ephemeral Worktrees (OS temp directory)"]
-            wt1["branchcrew-wt-id1 (fast-worker -> subagent/id1)"]
-            wt2["branchcrew-wt-id2 (deep-worker -> subagent/id2)"]
+        subgraph wt["Isolated Git Worktrees"]
+            w1["Fast Worker"]
+            w2["Deep Worker"]
         end
 
-        planner <-->|"stdio (JSON-RPC)"| mcp
-        mcp -->|"git worktree add -b subagent/id"| worktrees
-        worktrees -.->|"committed branches in .git"| mainrepo
+        planner <-->|"stdio JSON-RPC"| mcp
+        mcp -->|"explore_repo"| explorer
+        explorer -.->|"reads"| repo
+        mcp -->|"delegate_isolated_task"| wt
+        wt -->|"commits subagent/*"| repo
+        repo -.->|"git merge --no-ff"| planner
     end
 
-    api["External Model API (OpenAI-compatible / Codex)"]
-    wt1 -->|"Stateless HTTPS"| api
-    wt2 -->|"Stateless HTTPS"| api
+    api["Model API (OpenAI / Codex)"]
+    explorer -->|"HTTPS"| api
+    wt -->|"HTTPS"| api
 ```
 
 ### Exposed MCP Tools
